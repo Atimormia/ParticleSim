@@ -4,15 +4,8 @@ if (ENABLE_BENCHMARKS)
         bench_partitioning.cpp)
     target_link_libraries(particlesim_bench PRIVATE particlesim benchmark::benchmark)
 
-    #if (ENABLE_TRACY)
-    #    # Optional Tracy integration when ENABLE_TRACY=ON
-    #    target_sources(particlesim_bench PRIVATE
-    #        ${tracy_SOURCE_DIR}/public/TracyClient.cpp
-    #    )
-    #    target_include_directories(particlesim_bench PRIVATE
-    #        ${tracy_SOURCE_DIR}/public
-    #    )
-    #    target_compile_definitions(particlesim_bench PRIVATE TRACY_ENABLE)
-    #endif()
-
+    if (ENABLE_TRACY)
+        # Tracy's own CMake defines TRACY_ENABLE on this public target.
+        target_link_libraries(particlesim_bench PRIVATE Tracy::TracyClient)
+    endif()
 endif()

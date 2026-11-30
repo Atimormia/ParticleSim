@@ -18,6 +18,8 @@ option(PARTICLESIM_ENABLE_ASSERTS "Enable runtime asserts" ON)
 
 option(ENABLE_BENCHMARKS "Build benchmarks" ON)
 option(ENABLE_TESTS "Build unit tests" ON)
+option(ENABLE_TRACY "Instrument benchmarks with the Tracy profiler" OFF)
+option(ENABLE_COVERAGE "Instrument unit tests for source-based coverage (Clang only)" OFF)
 
 # Warnings
 if (MSVC)
@@ -44,14 +46,18 @@ endif()
 # --------------------------
 # Tracy profiler
 # --------------------------
-#if (ENABLE_TRACY)
-#    FetchContent_Declare(
-#        tracy
-#        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-#        GIT_TAG master
-#    )
-#    FetchContent_MakeAvailable(tracy)
-#endif()
+if (ENABLE_BENCHMARKS AND ENABLE_TRACY)
+    FetchContent_Declare(
+        tracy
+        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+        GIT_TAG v0.11.1
+        GIT_SHALLOW TRUE
+    )
+    # Only collect while a Tracy server is connected, so an instrumented
+    # benchmark run without the profiler attached stays close to uninstrumented.
+    set(TRACY_ON_DEMAND ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(tracy)
+endif()
 
 # Library
 add_library(particlesim STATIC
@@ -95,11 +101,15 @@ if (ENABLE_TESTS)
     include(GoogleTest)
     gtest_discover_tests(particlesim_tests)
 
-    if(ENABLE_COVERAGE)
-    target_compile_options(your_test_target PRIVATE -fprofile-instr-generate -fcoverage-mapping)
-    target_link_options(your_test_target PRIVATE -fprofile-instr-generate)
-endif()
-
+    if (ENABLE_COVERAGE)
+        if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+            target_compile_options(particlesim PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+            target_compile_options(particlesim_tests PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+            target_link_options(particlesim_tests PRIVATE -fprofile-instr-generate)
+        else()
+            message(WARNING "ENABLE_COVERAGE uses Clang source-based coverage; ignored for ${CMAKE_CXX_COMPILER_ID}")
+        endif()
+    endif()
 endif()
 
 # Console
