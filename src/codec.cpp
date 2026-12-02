@@ -15,13 +15,13 @@ namespace framing
 
     void EncodeTo(std::vector<std::uint8_t>& out, std::span<const std::uint8_t> payload)
     {
-        if (payload.size() > std::numeric_limits<std::uint32_t>::max())
-            throw std::length_error("framing: payload does not fit the 32-bit length field");
+        if (payload.size() > std::numeric_limits<PayloadLength>::max())
+            throw std::length_error("framing: payload does not fit the length field");
 
         // No reserve(out.size() + n) here: called once per frame on a growing buffer, it would
         // pin the capacity to the exact size each time and turn appending N frames quadratic.
         // insert() grows geometrically on its own.
-        const Header header = WriteHeader(static_cast<std::uint32_t>(payload.size()));
+        const Header header = WriteHeader(static_cast<PayloadLength>(payload.size()));
         out.insert(out.end(), header.begin(), header.end());
         out.insert(out.end(), payload.begin(), payload.end());
     }

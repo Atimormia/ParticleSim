@@ -12,7 +12,7 @@
 
 namespace framing
 {
-    // Throws std::length_error if the payload does not fit the 32-bit length field:
+    // Throws std::length_error if the payload does not fit PayloadLength:
     // that is a bug in the sender, unlike bad input on the receiving side.
     std::vector<std::uint8_t> Encode(std::span<const std::uint8_t> payload);
 

@@ -37,7 +37,7 @@ namespace framing
     void PushFrameDecoder::OnHeaderComplete()
     {
         headerBytesRead = 0;
-        const std::uint32_t length = ReadHeader(header);
+        const PayloadLength length = ReadHeader(header);
         if (length > maxPayload)
         {
             error = DecodeError::PayloadTooLarge;

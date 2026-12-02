@@ -4,40 +4,47 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <type_traits>
 
 // The wire format lives here and nowhere else:
 //
-//   +----------------------+---------------------------+
-//   | length: uint32, BE   | payload: `length` bytes   |
-//   +----------------------+---------------------------+
+//   +--------------------------+---------------------------+
+//   | length: PayloadLength, BE | payload: `length` bytes   |
+//   +--------------------------+---------------------------+
 //
-// Encoders and decoders only move header bytes around; WriteHeader / ReadHeader
-// are the only code that knows what they mean. Changing the format (a type byte,
-// a version, a different length width) means changing this file.
+// Encoders and decoders only move header bytes around; WriteHeader / ReadHeader are the
+// only code that knows what they mean. To change the length width, change PayloadLength:
+// the header size and both functions follow. Adding fields (a type byte, a version) means
+// changing Header and these two functions.
 namespace framing
 {
-    inline constexpr std::size_t kHeaderSize = 4;
+    using PayloadLength = std::uint32_t;
+    static_assert(std::is_unsigned_v<PayloadLength>, "a length is never negative");
+
+    inline constexpr std::size_t kHeaderSize = sizeof(PayloadLength);
     inline constexpr std::size_t kDefaultMaxPayload = 1u << 20;
 
     using Header = std::array<std::uint8_t, kHeaderSize>;
 
-    constexpr Header WriteHeader(std::uint32_t payloadLength) noexcept
+    // Most significant byte first: fill from the back, peeling off the low byte each time.
+    constexpr Header WriteHeader(PayloadLength payloadLength) noexcept
     {
-        return {
-            static_cast<std::uint8_t>(payloadLength >> 24),
-            static_cast<std::uint8_t>(payloadLength >> 16),
-            static_cast<std::uint8_t>(payloadLength >> 8),
-            static_cast<std::uint8_t>(payloadLength),
-        };
+        Header header{};
+        for (std::size_t i = kHeaderSize; i-- > 0;)
+        {
+            header[i] = static_cast<std::uint8_t>(payloadLength);
+            payloadLength = static_cast<PayloadLength>(payloadLength >> 8);
+        }
+        return header;
     }
 
-    // Each byte is widened to uint32_t before shifting: a uint8_t would be promoted
-    // to int, and a first byte >= 0x80 shifted by 24 would turn negative.
-    constexpr std::uint32_t ReadHeader(std::span<const std::uint8_t, kHeaderSize> header) noexcept
+    // Accumulates in the unsigned length type. Shifting the uint8_t itself would promote it
+    // to int, and for a 4-byte length a first byte >= 0x80 shifted by 24 would turn negative.
+    constexpr PayloadLength ReadHeader(std::span<const std::uint8_t, kHeaderSize> header) noexcept
     {
-        return std::uint32_t{header[0]} << 24
-             | std::uint32_t{header[1]} << 16
-             | std::uint32_t{header[2]} << 8
-             | std::uint32_t{header[3]};
+        PayloadLength length = 0;
+        for (const std::uint8_t byte : header)
+            length = static_cast<PayloadLength>(length << 8 | byte);
+        return length;
     }
 }

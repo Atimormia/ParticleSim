@@ -40,6 +40,10 @@ namespace
     // Header
     // ---------------------------------------------------------------------------------------
 
+    // The byte vectors in the Header, Encode and poison tests spell out the 4-byte format.
+    // A different PayloadLength needs new vectors; the decoder tests are size-independent.
+    static_assert(framing::kHeaderSize == 4, "test vectors are written for a 4-byte length");
+
     static_assert(framing::ReadHeader(framing::WriteHeader(0x01020304u)) == 0x01020304u);
 
     TEST(Header, WriteIsBigEndian)
@@ -195,15 +199,16 @@ namespace
         const Bytes wire = Encode(payload);
         const auto all = std::span<const std::uint8_t>(wire);
 
-        for (std::size_t split : { 1u, 2u, 3u })
+        constexpr std::size_t kHeader = framing::kHeaderSize;
+        for (std::size_t split = 1; split < kHeader; ++split)
         {
-            SCOPED_TRACE(testing::Message() << "header split " << split << " + " << 4 - split);
+            SCOPED_TRACE(testing::Message() << "header split " << split << " + " << kHeader - split);
             TypeParam d;
             d.Feed(all.first(split));
             EXPECT_FALSE(d.Next().has_value());
-            d.Feed(all.subspan(split, 4 - split));  // header complete, payload still missing
+            d.Feed(all.subspan(split, kHeader - split));  // header complete, payload still missing
             EXPECT_FALSE(d.Next().has_value());
-            d.Feed(all.subspan(4));
+            d.Feed(all.subspan(kHeader));
 
             auto frame = d.Next();
             ASSERT_TRUE(frame.has_value());
