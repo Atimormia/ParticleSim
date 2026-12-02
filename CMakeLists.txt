@@ -68,6 +68,16 @@ add_library(particlesim STATIC
 )
 
 target_include_directories(particlesim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+# Framing (TCP framing exercise): independent of the particle engine.
+add_library(framing STATIC
+    src/codec.cpp
+    src/push_decoder.cpp
+    src/pull_decoder.cpp
+)
+
+target_include_directories(framing PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 add_subdirectory(benchmarks)
 
 # --------------------------
@@ -98,8 +108,15 @@ if (ENABLE_TESTS)
     target_compile_definitions(particlesim_tests PRIVATE ENABLE_TEST_METHODS)
     target_link_libraries(particlesim_tests PRIVATE gtest_main particlesim)
 
+    add_executable(framing_tests
+        tests/test_codec.cpp
+    )
+
+    target_link_libraries(framing_tests PRIVATE gtest_main framing)
+
     include(GoogleTest)
     gtest_discover_tests(particlesim_tests)
+    gtest_discover_tests(framing_tests)
 
     if (ENABLE_COVERAGE)
         if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
