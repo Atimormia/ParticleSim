@@ -7,8 +7,6 @@ namespace framing
     // Pull parser: Feed() only appends to one contiguous buffer; Next() parses a frame from
     // the read position, copies it out and advances. Bytes stay in the buffer until consumed,
     // so it needs a compaction policy.
-    //
-    // TODO(you): implement. Private members are yours to choose.
     class PullFrameDecoder
     {
     public:
@@ -25,6 +23,11 @@ namespace framing
         std::size_t Buffered() const;
 
     private:
+        std::size_t maxPayload;
+        DecodeError error = DecodeError::None;
+        
+        std::vector<std::uint8_t> buffer;
+        std::size_t cur = 0;        
     };
 
     static_assert(FrameDecoder<PullFrameDecoder>);
