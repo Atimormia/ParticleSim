@@ -70,13 +70,41 @@ add_library(particlesim STATIC
 target_include_directories(particlesim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # Framing (TCP framing exercise): independent of the particle engine.
+# Headers are listed so IDEs that open the generated Visual Studio solution see them
+# as part of a project (highlighting, navigation); listing them compiles nothing.
 add_library(framing STATIC
+    include/framing/header.h
+    include/framing/codec.h
+    include/framing/push_decoder.h
+    include/framing/pull_decoder.h
     src/codec.cpp
     src/push_decoder.cpp
     src/pull_decoder.cpp
 )
 
 target_include_directories(framing PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+# Socket wrapper (Milestone 2), work in progress. EXCLUDE_FROM_ALL: it is part of the
+# solution, so the IDE analyzes it, but a normal build skips it until it compiles.
+# It joins the framing library once the raw echo server works and the wrapper is
+# extracted from it.
+add_library(framing_socket STATIC EXCLUDE_FROM_ALL
+    include/framing/socket.h
+    src/socket.cpp
+)
+target_link_libraries(framing_socket PUBLIC framing)
+if (WIN32)
+    target_link_libraries(framing_socket PUBLIC ws2_32)
+endif()
+
+# Echo apps (Milestone 2).
+foreach (app echo_server echo_client)
+    add_executable(${app} apps/${app}.cpp)
+    target_link_libraries(${app} PRIVATE framing)
+    if (WIN32)
+        target_link_libraries(${app} PRIVATE ws2_32)
+    endif()
+endforeach()
 
 add_subdirectory(benchmarks)
 

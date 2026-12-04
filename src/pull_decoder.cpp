@@ -1,6 +1,6 @@
 #include "framing/pull_decoder.h"
 
-#include <memory>
+#include <algorithm>
 
 namespace framing
 {
@@ -23,7 +23,7 @@ namespace framing
 
     std::optional<std::vector<std::uint8_t>> PullFrameDecoder::Next()
     {
-        if (buffer.empty() || error != DecodeError::None)
+        if (error != DecodeError::None)
             return std::nullopt;
 
         const auto available = Buffered();
