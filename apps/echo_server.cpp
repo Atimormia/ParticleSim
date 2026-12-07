@@ -15,7 +15,7 @@
 
 static bool SendAll(SOCKET client, std::span<const std::uint8_t> bytes)
 {
-    std::uint8_t sent = 0;
+    std::size_t sent = 0;
     while (sent < bytes.size())
     {
         const char* data = reinterpret_cast<const char*>(bytes.data());
