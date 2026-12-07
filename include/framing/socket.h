@@ -47,14 +47,14 @@ namespace framing
     {
     public:
         static Connection Connect(std::string_view host, std::uint16_t port);
-        bool SendAll(std::span<const std::uint8_t> bytes);   // false: peer gone or error                                                                                                                           
-        ReceiveResult ReceiveSome(std::span<std::uint8_t> buffer);
+        bool SendAll(std::span<const std::uint8_t> bytes) const;   // false: peer gone or error                                                                                                                           
+        ReceiveResult ReceiveSome(std::span<std::uint8_t> buffer) const;
         void ShutdownSend();
         void SetNoDelay(bool on);
     private:
         friend class Listener;
         explicit Connection(SocketHandle handle);
-        SocketHandle socket;
+        SocketHandle socket_;
     };
 
     class Listener
@@ -64,7 +64,7 @@ namespace framing
         Connection Accept();
     private:
         explicit Listener(SocketHandle handle);
-        SocketHandle socket;
+        SocketHandle socket_;
     };
     
 }
