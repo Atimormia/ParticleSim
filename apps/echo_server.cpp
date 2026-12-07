@@ -50,7 +50,8 @@ static void ServeClient(SOCKET client)
 {
     framing::PushFrameDecoder decoder;
     std::uint8_t buffer[64 * 1024];
-    while (true)
+    bool sendFailed = false;
+    while (!sendFailed)
     {
         const auto [ok,recvRes] = ReceiveSome(client, buffer);
         if (!ok)
@@ -61,9 +62,12 @@ static void ServeClient(SOCKET client)
         {
             auto bytes = framing::Encode(*frame);
             if (!SendAll(client, bytes))
+            {
+                sendFailed = true; // the connection is broken: stop, don't recv on it again
                 break;
+            }
         }
-        if (const auto err = decoder.Error(); err != framing::DecodeError::None)
+        if (const auto err = decoder.Error(); !sendFailed && err != framing::DecodeError::None)
         {
             std::cerr << "Error: " << ToString(err) << "\n";
             break;
@@ -74,6 +78,22 @@ static void ServeClient(SOCKET client)
 
 int main(int argc, char* argv[])
 {
+    std::uint16_t port = 9100u;
+    if (argc > 2)
+    {
+        std::cerr << "usage: echo_server [port]\n";
+        return 1;
+    }
+    if (argc == 2)
+    {
+        const char* portEnd = argv[1] + std::strlen(argv[1]);
+        if (const auto [ptr, ec] = std::from_chars(argv[1], portEnd, port); ec != std::errc{} || ptr != portEnd)
+        {
+            std::cerr << "port must be a number from 0 to 65535, got: " << argv[1] << "\n";
+            return 1;
+        }
+    }
+
     WSADATA data;
     if (const int startupRes = WSAStartup(MAKEWORD(2, 2), &data); startupRes != 0)
     {
@@ -90,13 +110,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    std::uint16_t port = 9100u;
-    if (argc > 1)
-    {
-        std::from_chars(argv[1], argv[1] + std::strlen(argv[1]), port);
-        
-    }
-    std::cout << "Server running on port: " << std::to_string(port) << "\n";
+    std::cout << "Server running on port: " << port << "\n";
     
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
