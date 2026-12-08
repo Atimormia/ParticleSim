@@ -1,0 +1,60 @@
+name: Framing on Linux
+
+# Builds only the TCP framing targets, so failures in the particle engine don't hide them.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  framing:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Configure
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_BENCHMARKS=OFF -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+    - name: Build
+      run: cmake --build build --target framing_tests echo_server echo_client -j
+
+    - name: Unit tests
+      run: ./build/framing_tests
+
+    - name: Echo test
+      shell: bash
+      run: |
+        set -euo pipefail
+        ./build/echo_server 9100 & server=$!
+        sleep 1
+
+        ./build/echo_client 127.0.0.1 9100 10000
+        ./build/echo_client localhost 9100 100
+
+        expect_failure() { if "$@"; then echo "expected failure: $*"; exit 1; fi; }
+
+        echo "--- unknown host must fail"
+        expect_failure ./build/echo_client nosuchhost.invalid 9100 1
+
+        echo "--- second server on the same port must fail"
+        expect_failure timeout 5 ./build/echo_server 9100
+
+        echo "--- bad header: the server closes first, so the server side goes to TIME_WAIT"
+        exec 3<>/dev/tcp/127.0.0.1/9100
+        printf '\xff\xff\xff\xff' >&3
+        sleep 0.5
+        exec 3>&-
+        ss -tan | grep ':9100' || true
+
+        echo "--- restart right away: needs SO_REUSEADDR while TIME_WAIT holds the port"
+        kill $server; wait $server || true
+        ./build/echo_server 9100 & server=$!
+        sleep 1
+        ./build/echo_client 127.0.0.1 9100 100
+        kill $server
