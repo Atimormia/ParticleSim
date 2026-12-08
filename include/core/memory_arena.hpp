@@ -3,6 +3,7 @@
 #include <cassert>
 #include <type_traits>
 #include <stdexcept>
+#include <cstring>  
 
 namespace core
 {

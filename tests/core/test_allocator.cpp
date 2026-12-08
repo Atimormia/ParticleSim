@@ -26,7 +26,7 @@ TEST(FreeListPoolTest, DeallocateAndReuse)
     FreeListPool<int> pool(3);
 
     size_t a = pool.allocate();
-    size_t b = pool.allocate();
+    [[maybe_unused]] size_t b = pool.allocate();
 
     pool.deallocate(a);
     size_t c = pool.allocate();

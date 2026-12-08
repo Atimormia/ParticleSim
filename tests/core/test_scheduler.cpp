@@ -13,7 +13,7 @@ TEST(ThreadPool, ParallelSum)
         sum.fetch_add(data[i], std::memory_order_relaxed);
     });
 
-    EXPECT_EQ(sum.load(), data.size());
+    EXPECT_EQ(sum.load(), static_cast<int64_t>(data.size()));
 }
 
 TEST(ThreadPool, AllTasksRun)

@@ -15,7 +15,7 @@ TEST(UniformGrid, InitializesGridCorrectly)
 
     // gridWidth = ceil(100/10) = 10
     // gridHeight = ceil(50/10) = 5
-    EXPECT_EQ(grid.toCellIndex(0.f, 0.f), 0);
+    EXPECT_EQ(grid.toCellIndex(0.f, 0.f), 0u);
     EXPECT_EQ(grid.toCellIndex(99.f, 49.f), (5 - 1) * 10 + (10 - 1));
 }
 
@@ -95,7 +95,7 @@ TEST(UniformGrid, QueryNeighborhoodReturnsNeighborsIn8ConnectedRegion)
     auto neigh = grid.queryNeighborhood(4);
 
     // Should get all 9 particles
-    EXPECT_EQ(neigh.size(), 9);
+    EXPECT_EQ(neigh.size(), 9u);
     for (uint32_t i = 0; i < 9; i++)
     {
         EXPECT_NE(find(neigh.begin(), neigh.end(), i), neigh.end());
@@ -183,7 +183,7 @@ TEST(UniformGrid, ClearEmptiesBucketsAndBuffer)
     grid.build();
 
     auto neigh = grid.queryNeighborhood(0);
-    EXPECT_GT(neigh.size(), 0);
+    EXPECT_GT(neigh.size(), 0u);
 
     grid.clear();
 

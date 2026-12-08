@@ -114,8 +114,8 @@ namespace particlesim
         std::vector<Vector2D> positionsCache_;
 
     protected:
-    void compactDead();
-        const auto fields()
+        void compactDead();
+        auto fields()
         {
             return tie(
                 particles.field<Position>(),

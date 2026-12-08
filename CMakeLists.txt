@@ -30,6 +30,23 @@ endif()
 
 include(FetchContent)
 
+# Our -Werror is for our code. Fetched libraries get no warnings, and their headers are
+# included as system headers so their warnings don't show up in our files either.
+# (clang 21's -Wcharacter-conversion fires inside googletest 1.14's gtest-printers.h.)
+function(treat_as_third_party)
+    foreach (t ${ARGN})
+        if (TARGET ${t})
+            if (NOT MSVC)
+                target_compile_options(${t} PRIVATE -w)
+            endif()
+            get_target_property(dirs ${t} INTERFACE_INCLUDE_DIRECTORIES)
+            if (dirs)
+                set_target_properties(${t} PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${dirs}")
+            endif()
+        endif()
+    endforeach()
+endfunction()
+
 # --------------------------
 # Google Benchmark
 # --------------------------
@@ -41,6 +58,7 @@ if (ENABLE_BENCHMARKS)
     )
     set(BENCHMARK_ENABLE_TESTING OFF)
     FetchContent_MakeAvailable(benchmark)
+    treat_as_third_party(benchmark benchmark_main)
 endif()
 
 # --------------------------
@@ -57,6 +75,7 @@ if (ENABLE_BENCHMARKS AND ENABLE_TRACY)
     # benchmark run without the profiler attached stays close to uninstrumented.
     set(TRACY_ON_DEMAND ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(tracy)
+    treat_as_third_party(TracyClient)
 endif()
 
 # Library
@@ -117,6 +136,7 @@ if (ENABLE_TESTS)
 
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
+    treat_as_third_party(gtest gtest_main gmock gmock_main)
 
     enable_testing()
 

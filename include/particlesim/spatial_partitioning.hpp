@@ -1,11 +1,15 @@
 #pragma once
+
 #include <span>
 #include <vector>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+
 #include "core/vector.hpp"
 #include "core/memory_arena.hpp"
 #include "core/parallel_scheduler.hpp"
+
 namespace particlesim
 {
     using namespace core;

@@ -171,7 +171,7 @@ void particlesim::UniformGridAllocated::build()
     }
 }
 
-span<const uint32_t> particlesim::UniformGridAllocated::queryNeighborhood(uint32_t particleID)
+span<const uint32_t> particlesim::UniformGridAllocated::queryNeighborhood(uint32_t /*particleID*/)
 {
     //todo: same as UniformGrid but with its own buckets
     return {};

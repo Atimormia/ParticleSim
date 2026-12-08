@@ -3,6 +3,8 @@
 #include <thread>
 #include <queue>
 #include <mutex>
+#include <condition_variable>  
+
 namespace core
 {
     struct IScheduler
@@ -33,8 +35,6 @@ namespace core
 
         ThreadPoolScheduler(const ThreadPoolScheduler&) = delete;
         ThreadPoolScheduler& operator=(const ThreadPoolScheduler&) = delete;
-        ThreadPoolScheduler(ThreadPoolScheduler&&) = default;
-        ThreadPoolScheduler& operator=(ThreadPoolScheduler&&) = default;
 
     private:
         void workerLoop();
