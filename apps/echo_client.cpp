@@ -1,5 +1,3 @@
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -10,10 +8,7 @@
 #include <random>
 #include <span>
 #include <string>
-#include <tuple>
 #include <vector>
-#include <winsock2.h>
-#include <ws2tcpip.h>
 
 #include "framing/codec.h"
 #include "framing/pull_decoder.h"
@@ -27,7 +22,13 @@ int main(int argc, char* argv[])
         return 1;
     }
     const char* host = argv[1];
-    const char* port = argv[2];
+    std::uint16_t port = 0;
+    const char* portEnd = argv[2] + std::strlen(argv[2]);
+    if (const auto [ptr, ec] = std::from_chars(argv[2], portEnd, port); ec != std::errc{} || ptr != portEnd)
+    {
+        std::cerr << "port must be a number from 0 to 65535, got: " << argv[2] << "\n";
+        return 1;
+    }
     int count = 0;
     const char* countEnd = argv[3] + std::strlen(argv[3]);
     if (const auto [ptr, ec] = std::from_chars(argv[3], countEnd, count); 
@@ -43,7 +44,7 @@ int main(int argc, char* argv[])
         std::cout << "WSAStartup succeeded.\n";
         std::cout << "Client: " << host << ":" << port << " frames: " << count << "\n";
 
-        framing::Connection c = framing::Connection::Connect(host, atoi(port));
+        framing::Connection c = framing::Connection::Connect(host, port);
         // Fixed seed: a failing run can be repeated exactly. Every 10th frame is empty on purpose,
         // random sizes alone would almost never produce one.
         constexpr std::uint32_t kSeed = 12345;
@@ -111,7 +112,7 @@ int main(int argc, char* argv[])
         }
         return ok ? 0 : 1;
     }
-    catch (std::runtime_error& e)
+    catch (const std::runtime_error& e)
     {
         std::cerr << e.what() << "\n";
         return 1;

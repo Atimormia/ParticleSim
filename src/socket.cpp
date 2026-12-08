@@ -92,6 +92,46 @@ framing::ReceiveResult framing::Connection::ReceiveSome(std::span<std::uint8_t> 
 
 framing::Connection::Connection(SocketHandle handle): socket_(std::move(handle)) {}
 
+framing::Listener framing::Listener::Listen(std::uint16_t port, int backlog)
+{
+    SocketHandle s(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    if (s.GetHandle() == INVALID_SOCKET)
+    {
+        throw std::system_error(WSAGetLastError(),std::system_category(), "socket");
+    }
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (const int bindRes = bind(s.GetHandle(), reinterpret_cast<SOCKADDR*>(&addr), sizeof(addr)); bindRes == SOCKET_ERROR)
+    {
+        throw std::system_error(WSAGetLastError(),std::system_category(), "bind");
+    }
+
+    const int listenRes = listen(s.GetHandle(), backlog);
+    if (listenRes == SOCKET_ERROR)
+    {
+        throw std::system_error(WSAGetLastError(),std::system_category(), "listen");
+    }
+    
+    return Listener(std::move(s));
+}
+
+framing::Connection framing::Listener::Accept()
+{
+    sockaddr_in clientAddr{};
+    int clientAddrLen = sizeof(clientAddr);
+    const SOCKET client = accept(socket_.GetHandle(), reinterpret_cast<sockaddr*>(&clientAddr), &clientAddrLen);
+    if (client == INVALID_SOCKET)
+    {
+        throw std::system_error(WSAGetLastError(),std::system_category(), "accept");
+    }
+    
+    return Connection(SocketHandle(client));
+}
+
+framing::Listener::Listener(SocketHandle handle): socket_(std::move(handle)) {}
+
 framing::SocketHandle::SocketHandle(SocketHandle&& other) noexcept
 {
     handle = std::exchange(other.handle, kInvalid);
