@@ -55,7 +55,7 @@ namespace particlesim
 
     size_t ParticleSystemDataSoA::add(const Particle &p)
     {
-        auto &[pos, vel, acc, life, alive] = fields();
+        auto [pos, vel, acc, life, alive] = fields();
 
         pos.push_back(p.position.x, p.position.y);
         vel.push_back(p.velocity.x, p.velocity.y);
@@ -73,7 +73,7 @@ namespace particlesim
 
     void ParticleSystemDataSoA::update(float dt, bool compact)
     {
-        auto &[pos, vel, acc, life, alive] = fields();
+        auto [pos, vel, acc, life, alive] = fields();
 
         const size_t n = particles.size();
         if (n == 0)
@@ -114,7 +114,7 @@ namespace particlesim
 
     span<const Vector2D> ParticleSystemDataSoA::positions()
     {
-        auto &[pos, vel, acc, life, alive] = fields();
+        auto [pos, vel, acc, life, alive] = fields();
         const size_t count = pos.size();
 
         if (positionsCache_.size() < count)
@@ -128,7 +128,7 @@ namespace particlesim
 
     void ParticleSystemDataSoA::compactDead()
     {
-        auto &[pos, vel, acc, life, alive] = fields();
+        auto [pos, vel, acc, life, alive] = fields();
 
         size_t n = particles.size();
         size_t i = 0;
@@ -215,7 +215,7 @@ namespace particlesim
 
     void ParticleSystemDataSoAParallelized::updateParallel(float dt, core::IScheduler &scheduler, bool compact)
     {
-        auto &[pos, vel, acc, life, alive] = fields();
+        auto [pos, vel, acc, life, alive] = fields();
         const size_t count = size();
         if (count == 0)
             return;
