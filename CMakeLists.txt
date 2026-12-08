@@ -86,19 +86,21 @@ target_include_directories(framing PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # Socket wrapper (Milestone 2): the only code that includes the OS socket headers.
 # Separate from `framing` so the codec and its tests stay free of sockets.
-add_library(framing_socket STATIC
-    include/framing/socket.h
-    src/socket.cpp
-)
-target_link_libraries(framing_socket PUBLIC framing)
+# One implementation file per OS, picked here; socket.h is the same for both.
 if (WIN32)
-    target_link_libraries(framing_socket PUBLIC ws2_32)
+    add_library(framing_socket STATIC include/framing/socket.h src/socket_win.cpp)
+    target_link_libraries(framing_socket PUBLIC framing ws2_32)
+else()
+    add_library(framing_socket STATIC include/framing/socket.h src/socket_posix.cpp)
+    target_link_libraries(framing_socket PUBLIC framing)
 endif()
 
 # Echo apps (Milestone 2). ws2_32 comes through framing_socket.
+# Threads: the server uses std::thread, which needs -pthread on older Linux toolchains.
+find_package(Threads REQUIRED)
 foreach (app echo_server echo_client)
     add_executable(${app} apps/${app}.cpp)
-    target_link_libraries(${app} PRIVATE framing_socket)
+    target_link_libraries(${app} PRIVATE framing_socket Threads::Threads)
 endforeach()
 
 add_subdirectory(benchmarks)
